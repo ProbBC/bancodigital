@@ -11,6 +11,7 @@ import com.bancodigital.dto.TransferenciaRequest;
 import com.bancodigital.dto.TransferenciaResponse;
 import com.bancodigital.exception.ContaNaoEncontradaException;
 import com.bancodigital.exception.SaldoInsuficienteException;
+import com.bancodigital.event.TransferenciaConcluida;
 import com.bancodigital.exception.TransferenciaInvalidaException;
 import com.bancodigital.model.Conta;
 import com.bancodigital.model.Transferencia;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 
 @ExtendWith(MockitoExtension.class)
 class TransferenciaServiceTest {
@@ -35,6 +37,9 @@ class TransferenciaServiceTest {
 
     @Mock
     private TransferenciaRepository transferenciaRepository;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private TransferenciaService transferenciaService;
@@ -64,6 +69,8 @@ class TransferenciaServiceTest {
         assertThat(resposta.id()).isEqualTo(10L);
         assertThat(resposta.valor()).isEqualByComparingTo("300.00");
         assertThat(resposta.chaveIdempotencia()).isEqualTo(CHAVE);
+        // Evento de notificação publicado (será entregue ao RabbitMQ após o commit)
+        verify(eventPublisher).publishEvent(any(TransferenciaConcluida.class));
     }
 
     @Test
@@ -79,6 +86,7 @@ class TransferenciaServiceTest {
         assertThat(resposta.id()).isEqualTo(99L);
         verify(contaRepository, never()).buscarParaAtualizar(any());
         verify(transferenciaRepository, never()).save(any());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 
     @Test
