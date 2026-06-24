@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.bancodigital.dto.TransferenciaRequest;
 import com.bancodigital.model.Conta;
+import com.bancodigital.model.Usuario;
 import com.bancodigital.repository.ContaRepository;
+import com.bancodigital.repository.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -31,8 +34,21 @@ class TransferenciaConcorrenciaTest {
     @Autowired
     private ContaRepository contaRepository;
 
-    private Conta novaConta(String saldo) {
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    private Usuario novoUsuario() {
+        return usuarioRepository.save(Usuario.builder()
+                .nome("Titular concorrencia")
+                .email("concorrencia-" + UUID.randomUUID() + "@email.com")
+                .senha("hash")
+                .dataCriacao(LocalDateTime.now())
+                .build());
+    }
+
+    private Conta novaConta(Usuario dono, String saldo) {
         return contaRepository.save(Conta.builder()
+                .usuario(dono)
                 .nome("Conta concorrencia")
                 .saldo(new BigDecimal(saldo))
                 .dataCriacao(LocalDateTime.now())
@@ -43,8 +59,9 @@ class TransferenciaConcorrenciaTest {
     void transferenciasConcorrentesMantemConsistencia() throws InterruptedException {
         int threads = 100;
         BigDecimal valor = new BigDecimal("10.00");
-        Conta origem = novaConta("1000.00");   // 100 x 10 = 1000
-        Conta destino = novaConta("0.00");
+        Usuario dono = novoUsuario();
+        Conta origem = novaConta(dono, "1000.00");   // 100 x 10 = 1000
+        Conta destino = novaConta(dono, "0.00");
 
         ExecutorService pool = Executors.newFixedThreadPool(16);
         CountDownLatch largada = new CountDownLatch(1);
@@ -57,7 +74,8 @@ class TransferenciaConcorrenciaTest {
                     largada.await();
                     transferenciaService.transferir(
                             new TransferenciaRequest(origem.getId(), destino.getId(), valor),
-                            java.util.UUID.randomUUID().toString());
+                            UUID.randomUUID().toString(),
+                            dono.getId());
                     sucessos.incrementAndGet();
                 } catch (Exception ignorada) {
                 } finally {
