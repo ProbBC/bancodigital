@@ -19,10 +19,13 @@
       "name": "Base Environment",
       "data": {
         "base_url": "http://localhost:8080",
-        "conta_id": "1"
+        "conta_id": "1",
+        "conta_origem_id": "1",
+        "conta_destino_id": "2",
+        "idempotency_key": "11111111-1111-1111-1111-111111111111"
       },
       "dataPropertyOrder": {
-        "&": ["base_url", "conta_id"]
+        "&": ["base_url", "conta_id", "conta_origem_id", "conta_destino_id", "idempotency_key"]
       },
       "metaSortKey": 1
     },
@@ -91,6 +94,60 @@
         }
       ],
       "metaSortKey": -700
+    },
+    {
+      "_id": "fld_transferencias",
+      "_type": "request_group",
+      "parentId": "wrk_bancodigital",
+      "name": "Transferências",
+      "description": "Transferência de valores entre contas",
+      "metaSortKey": -900
+    },
+    {
+      "_id": "req_transferencia_realizar",
+      "_type": "request",
+      "parentId": "fld_transferencias",
+      "name": "Realizar transferência",
+      "method": "POST",
+      "url": "{{ _.base_url }}/transferencias",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"contaOrigemId\": {{ _.conta_origem_id }},\n  \"contaDestinoId\": {{ _.conta_destino_id }},\n  \"valor\": 100.00\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{{ _.idempotency_key }}"
+        }
+      ],
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_transferencia_saldo_insuficiente",
+      "_type": "request",
+      "parentId": "fld_transferencias",
+      "name": "Transferência (saldo insuficiente - 422)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/transferencias",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"contaOrigemId\": {{ _.conta_origem_id }},\n  \"contaDestinoId\": {{ _.conta_destino_id }},\n  \"valor\": 999999.00\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "name": "Idempotency-Key",
+          "value": "{{ _.idempotency_key }}"
+        }
+      ],
+      "metaSortKey": -900
     }
   ]
 }
