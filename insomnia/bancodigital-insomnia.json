@@ -1,0 +1,96 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-06-23T21:00:00.000Z",
+  "__export_source": "insomnia.desktop.app:v8",
+  "resources": [
+    {
+      "_id": "wrk_bancodigital",
+      "_type": "workspace",
+      "parentId": null,
+      "name": "Banco Digital",
+      "description": "API REST do banco digital - contas e transferencias",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_base",
+      "_type": "environment",
+      "parentId": "wrk_bancodigital",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "conta_id": "1"
+      },
+      "dataPropertyOrder": {
+        "&": ["base_url", "conta_id"]
+      },
+      "metaSortKey": 1
+    },
+    {
+      "_id": "fld_contas",
+      "_type": "request_group",
+      "parentId": "wrk_bancodigital",
+      "name": "Contas",
+      "description": "Cadastro e consulta de contas",
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_conta_cadastrar",
+      "_type": "request",
+      "parentId": "fld_contas",
+      "name": "Cadastrar conta",
+      "method": "POST",
+      "url": "{{ _.base_url }}/contas",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Maria Silva\",\n  \"saldoInicial\": 1000.00\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "metaSortKey": -1000
+    },
+    {
+      "_id": "req_conta_listar",
+      "_type": "request",
+      "parentId": "fld_contas",
+      "name": "Listar contas",
+      "method": "GET",
+      "url": "{{ _.base_url }}/contas",
+      "headers": [],
+      "metaSortKey": -900
+    },
+    {
+      "_id": "req_conta_consultar",
+      "_type": "request",
+      "parentId": "fld_contas",
+      "name": "Consultar conta por id",
+      "method": "GET",
+      "url": "{{ _.base_url }}/contas/{{ _.conta_id }}",
+      "headers": [],
+      "metaSortKey": -800
+    },
+    {
+      "_id": "req_conta_invalida",
+      "_type": "request",
+      "parentId": "fld_contas",
+      "name": "Cadastrar conta (saldo invalido - 400)",
+      "method": "POST",
+      "url": "{{ _.base_url }}/contas",
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"nome\": \"Conta Invalida\",\n  \"saldoInicial\": -10.00\n}"
+      },
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "metaSortKey": -700
+    }
+  ]
+}

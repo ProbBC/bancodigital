@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bancodigital-postgres
+    environment:
+      POSTGRES_DB: bancodigital
+      POSTGRES_USER: bancodigital
+      POSTGRES_PASSWORD: bancodigital
+    ports:
+      - "5432:5432"
+    volumes:
+      - bancodigital-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bancodigital -d bancodigital"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  bancodigital-pg-data:
