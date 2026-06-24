@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -28,11 +29,37 @@ class TransferenciaControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    private String token;
+
+    @BeforeEach
+    void autenticar() throws Exception {
+        String email = "transf-" + UUID.randomUUID() + "@email.com";
+        ObjectNode registro = objectMapper.createObjectNode();
+        registro.put("nome", "Titular");
+        registro.put("email", email);
+        registro.put("senha", "senha123");
+        mockMvc.perform(post("/auth/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registro.toString()))
+                .andExpect(status().isCreated());
+
+        ObjectNode login = objectMapper.createObjectNode();
+        login.put("email", email);
+        login.put("senha", "senha123");
+        String resposta = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(login.toString()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        this.token = "Bearer " + objectMapper.readTree(resposta).get("token").asText();
+    }
+
     private long criarConta(String nome, String saldo) throws Exception {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("nome", nome);
         body.put("saldoInicial", saldo);
         String resposta = mockMvc.perform(post("/contas")
+                        .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body.toString()))
                 .andExpect(status().isCreated())
@@ -54,16 +81,26 @@ class TransferenciaControllerTest {
         long destino = criarConta("Destino", "200.00");
 
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoTransferencia(origem, destino, "300.00")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.valor", is(300.00)));
 
-        mockMvc.perform(get("/contas/{id}", origem))
+        mockMvc.perform(get("/contas/{id}", origem).header("Authorization", token))
                 .andExpect(jsonPath("$.saldo", is(700.00)));
-        mockMvc.perform(get("/contas/{id}", destino))
+        mockMvc.perform(get("/contas/{id}", destino).header("Authorization", token))
                 .andExpect(jsonPath("$.saldo", is(500.00)));
+    }
+
+    @Test
+    void deveRetornar401SemToken() throws Exception {
+        mockMvc.perform(post("/transferencias")
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(corpoTransferencia(1L, 2L, "10.00")))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -74,6 +111,7 @@ class TransferenciaControllerTest {
         String corpo = corpoTransferencia(origem, destino, "100.00");
 
         String primeira = mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", chave)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpo))
@@ -81,8 +119,9 @@ class TransferenciaControllerTest {
                 .andReturn().getResponse().getContentAsString();
         long idPrimeira = objectMapper.readTree(primeira).get("id").asLong();
 
-        // Reenvio com a mesma chave
+        // Reenvio com a mesma
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", chave)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpo))
@@ -90,9 +129,9 @@ class TransferenciaControllerTest {
                 .andExpect(jsonPath("$.id", is((int) idPrimeira)));
 
         // Saldo debitado uma única vez
-        mockMvc.perform(get("/contas/{id}", origem))
+        mockMvc.perform(get("/contas/{id}", origem).header("Authorization", token))
                 .andExpect(jsonPath("$.saldo", is(900.00)));
-        mockMvc.perform(get("/contas/{id}", destino))
+        mockMvc.perform(get("/contas/{id}", destino).header("Authorization", token))
                 .andExpect(jsonPath("$.saldo", is(100.00)));
     }
 
@@ -102,6 +141,7 @@ class TransferenciaControllerTest {
         long destino = criarConta("Destino SemKey", "0.00");
 
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoTransferencia(origem, destino, "10.00")))
                 .andExpect(status().isBadRequest());
@@ -113,6 +153,7 @@ class TransferenciaControllerTest {
         long destino = criarConta("Destino", "0.00");
 
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoTransferencia(origem, destino, "100.00")))
@@ -124,6 +165,7 @@ class TransferenciaControllerTest {
         long conta = criarConta("Unica", "100.00");
 
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoTransferencia(conta, conta, "10.00")))
@@ -135,6 +177,7 @@ class TransferenciaControllerTest {
         long origem = criarConta("Origem", "100.00");
 
         mockMvc.perform(post("/transferencias")
+                        .header("Authorization", token)
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(corpoTransferencia(origem, 999999L, "10.00")))

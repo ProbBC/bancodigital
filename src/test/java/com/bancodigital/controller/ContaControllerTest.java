@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -28,26 +30,63 @@ class ContaControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    private String token;
+
+    @BeforeEach
+    void autenticar() throws Exception {
+        String email = "conta-" + UUID.randomUUID() + "@email.com";
+        ObjectNode registro = objectMapper.createObjectNode();
+        registro.put("nome", "Titular");
+        registro.put("email", email);
+        registro.put("senha", "senha123");
+        mockMvc.perform(post("/auth/registrar")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(registro.toString()))
+                .andExpect(status().isCreated());
+
+        ObjectNode login = objectMapper.createObjectNode();
+        login.put("email", email);
+        login.put("senha", "senha123");
+        String resposta = mockMvc.perform(post("/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(login.toString()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        this.token = objectMapper.readTree(resposta).get("token").asText();
+    }
+
+    private String bearer() {
+        return "Bearer " + token;
+    }
+
     @Test
     void deveCadastrarEConsultarConta() throws Exception {
         ObjectNode body = objectMapper.createObjectNode();
-        body.put("nome", "Maria Silva");
+        body.put("nome", "Conta Corrente");
         body.put("saldoInicial", "1000.00");
 
         String resposta = mockMvc.perform(post("/contas")
+                        .header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body.toString()))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
                 .andExpect(jsonPath("$.id").exists())
-                .andExpect(jsonPath("$.nome", is("Maria Silva")))
+                .andExpect(jsonPath("$.nome", is("Conta Corrente")))
                 .andReturn().getResponse().getContentAsString();
 
         long id = objectMapper.readTree(resposta).get("id").asLong();
 
-        mockMvc.perform(get("/contas/{id}", id))
+        mockMvc.perform(get("/contas/{id}", id)
+                        .header("Authorization", bearer()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.nome", is("Maria Silva")));
+                .andExpect(jsonPath("$.nome", is("Conta Corrente")));
+    }
+
+    @Test
+    void deveRetornar401SemToken() throws Exception {
+        mockMvc.perform(get("/contas"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -57,6 +96,7 @@ class ContaControllerTest {
         body.put("saldoInicial", "-10.00");
 
         mockMvc.perform(post("/contas")
+                        .header("Authorization", bearer())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body.toString()))
                 .andExpect(status().isBadRequest())
@@ -65,7 +105,8 @@ class ContaControllerTest {
 
     @Test
     void deveRetornar404QuandoContaNaoExiste() throws Exception {
-        mockMvc.perform(get("/contas/{id}", 999999))
+        mockMvc.perform(get("/contas/{id}", 999999)
+                        .header("Authorization", bearer()))
                 .andExpect(status().isNotFound());
     }
 }

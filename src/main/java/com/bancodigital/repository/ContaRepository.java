@@ -2,6 +2,7 @@ package com.bancodigital.repository;
 
 import com.bancodigital.model.Conta;
 import jakarta.persistence.LockModeType;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,4 +19,8 @@ public interface ContaRepository extends JpaRepository<Conta, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT c FROM Conta c WHERE c.id = :id")
     Optional<Conta> buscarParaAtualizar(@Param("id") Long id);
+
+    List<Conta> findByUsuarioId(Long usuarioId);
+
+    Optional<Conta> findByIdAndUsuarioId(Long id, Long usuarioId);
 }

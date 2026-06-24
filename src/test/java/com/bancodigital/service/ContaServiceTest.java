@@ -9,6 +9,7 @@ import com.bancodigital.dto.ContaResponse;
 import com.bancodigital.dto.CriarContaRequest;
 import com.bancodigital.exception.ContaNaoEncontradaException;
 import com.bancodigital.model.Conta;
+import com.bancodigital.model.Usuario;
 import com.bancodigital.repository.ContaRepository;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -28,43 +29,47 @@ class ContaServiceTest {
     @InjectMocks
     private ContaService contaService;
 
+    private final Usuario dono = Usuario.builder()
+            .id(1L).nome("Dono").email("dono@email.com").senha("hash").build();
+
     @Test
     void deveCriarContaComSaldoInicial() {
-        CriarContaRequest request = new CriarContaRequest("Maria Silva", new BigDecimal("1000.00"));
+        CriarContaRequest request = new CriarContaRequest("Conta Corrente", new BigDecimal("1000.00"));
         when(contaRepository.save(any(Conta.class))).thenAnswer(invocacao -> {
             Conta c = invocacao.getArgument(0);
             c.setId(1L);
             return c;
         });
 
-        ContaResponse response = contaService.criar(request);
+        ContaResponse response = contaService.criar(request, dono);
 
         assertThat(response.id()).isEqualTo(1L);
-        assertThat(response.nome()).isEqualTo("Maria Silva");
+        assertThat(response.nome()).isEqualTo("Conta Corrente");
         assertThat(response.saldo()).isEqualByComparingTo("1000.00");
     }
 
     @Test
-    void deveRetornarContaPorId() {
+    void deveRetornarContaDoUsuarioPorId() {
         Conta conta = Conta.builder()
                 .id(7L)
-                .nome("João Souza")
+                .usuario(dono)
+                .nome("Conta Poupança")
                 .saldo(new BigDecimal("250.00"))
                 .dataCriacao(LocalDateTime.now())
                 .build();
-        when(contaRepository.findById(7L)).thenReturn(Optional.of(conta));
+        when(contaRepository.findByIdAndUsuarioId(7L, 1L)).thenReturn(Optional.of(conta));
 
-        ContaResponse response = contaService.buscarPorId(7L);
+        ContaResponse response = contaService.buscarDoUsuario(7L, 1L);
 
         assertThat(response.id()).isEqualTo(7L);
         assertThat(response.saldo()).isEqualByComparingTo("250.00");
     }
 
     @Test
-    void deveLancarExcecaoQuandoContaNaoExiste() {
-        when(contaRepository.findById(99L)).thenReturn(Optional.empty());
+    void deveLancarExcecaoQuandoContaNaoPertenceAoUsuario() {
+        when(contaRepository.findByIdAndUsuarioId(99L, 1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> contaService.buscarPorId(99L))
+        assertThatThrownBy(() -> contaService.buscarDoUsuario(99L, 1L))
                 .isInstanceOf(ContaNaoEncontradaException.class);
     }
 }

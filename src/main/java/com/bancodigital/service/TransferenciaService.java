@@ -34,7 +34,8 @@ public class TransferenciaService {
     }
 
     @Transactional
-    public TransferenciaResponse transferir(TransferenciaRequest request, String chaveIdempotencia) {
+    public TransferenciaResponse transferir(TransferenciaRequest request, String chaveIdempotencia,
+                                            Long usuarioId) {
         Optional<Transferencia> jaProcessada =
                 transferenciaRepository.findByChaveIdempotencia(chaveIdempotencia);
         if (jaProcessada.isPresent()) {
@@ -57,6 +58,10 @@ public class TransferenciaService {
 
         Conta origem = origemId.equals(primeira.getId()) ? primeira : segunda;
         Conta destino = origem == primeira ? segunda : primeira;
+
+        if (!origem.getUsuario().getId().equals(usuarioId)) {
+            throw new ContaNaoEncontradaException(origemId);
+        }
 
         if (origem.getSaldo().compareTo(valor) < 0) {
             throw new SaldoInsuficienteException(origemId);
