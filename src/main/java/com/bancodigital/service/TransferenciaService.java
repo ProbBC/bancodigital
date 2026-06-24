@@ -2,6 +2,7 @@ package com.bancodigital.service;
 
 import com.bancodigital.dto.TransferenciaRequest;
 import com.bancodigital.dto.TransferenciaResponse;
+import com.bancodigital.event.TransferenciaConcluida;
 import com.bancodigital.exception.ContaNaoEncontradaException;
 import com.bancodigital.exception.SaldoInsuficienteException;
 import com.bancodigital.exception.TransferenciaInvalidaException;
@@ -13,6 +14,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +23,14 @@ public class TransferenciaService {
 
     private final ContaRepository contaRepository;
     private final TransferenciaRepository transferenciaRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TransferenciaService(ContaRepository contaRepository,
-                                TransferenciaRepository transferenciaRepository) {
+                                TransferenciaRepository transferenciaRepository,
+                                ApplicationEventPublisher eventPublisher) {
         this.contaRepository = contaRepository;
         this.transferenciaRepository = transferenciaRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -67,6 +72,13 @@ public class TransferenciaService {
                 .dataHora(LocalDateTime.now())
                 .chaveIdempotencia(chaveIdempotencia)
                 .build());
+
+        eventPublisher.publishEvent(new TransferenciaConcluida(
+                transferencia.getId(),
+                transferencia.getContaOrigemId(),
+                transferencia.getContaDestinoId(),
+                transferencia.getValor(),
+                transferencia.getDataHora()));
 
         return TransferenciaResponse.de(transferencia);
     }

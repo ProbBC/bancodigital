@@ -16,5 +16,20 @@ services:
       timeout: 5s
       retries: 5
 
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: bancodigital-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: bancodigital
+      RABBITMQ_DEFAULT_PASS: bancodigital
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # Management UI -- http://localhost:15672
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   bancodigital-pg-data:
