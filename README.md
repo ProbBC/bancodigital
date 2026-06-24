@@ -8,11 +8,10 @@ API REST de um banco digital com cadastro de usuários e autenticação JWT, con
 
 - [Stack](#stack)
 - [Como rodar](#como-rodar)
-- [Acesso rápido](#acesso-rápido)
+- [Como testar](#acesso-rápido)
 - [Endpoints](#endpoints)
 - [Testes](#testes)
 - [Decisões de design e arquitetura](#decisões-de-design-e-arquitetura)
-- [Variáveis de ambiente](#variáveis-de-ambiente)
 
 ---
 
@@ -84,6 +83,9 @@ O profile é controlado por `SPRING_PROFILES_ACTIVE` (padrão `dev`).
 ### Documentação Swagger
 `http://localhost:8080/swagger-ui.html`
 
+## Insomnia
+Há uma coleção pronta em [`insomnia/bancodigital-insomnia.json`](insomnia/bancodigital-insomnia.json) para importar no Insomnia.
+
 ### Usuário pré-cadastrado
 
 A migration V4 cria um usuário com **3 contas** para facilitar os testes manuais:
@@ -95,7 +97,7 @@ A migration V4 cria um usuário com **3 contas** para facilitar os testes manuai
 ### Fluxo de uso (exemplo com `curl`)
 
 ```bash
-# 1) Login -> retorna o token JWT
+# 1) Login para retornar o token JWT
 TOKEN=$(curl -s -X POST http://localhost:8080/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"maria@email.com","senha":"senha123"}' | jq -r .token)
@@ -110,9 +112,6 @@ curl -s -X POST http://localhost:8080/transferencias \
   -H "Idempotency-Key: $(uuidgen)" \
   -d '{"contaOrigemId":1,"contaDestinoId":2,"valor":100.00}'
 ```
-
-> Há também uma coleção pronta em [`insomnia/bancodigital-insomnia.json`](insomnia/bancodigital-insomnia.json) para importar no Insomnia.
-
 ---
 
 ## Endpoints
